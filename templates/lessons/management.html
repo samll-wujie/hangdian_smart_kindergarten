@@ -1,0 +1,529 @@
+{% extends 'base.html' %}
+
+{% block title %}教学计划管理 - 智慧幼儿园管理系统{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-sm-6">
+                <h1 class="m-0">教学计划管理</h1>
+            </div>
+            <div class="col-sm-6 text-end">
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createLessonModal">
+                    <i class="fas fa-plus me-1"></i>发布教学计划
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">教学计划列表</h3>
+            </div>
+            <div class="card-body">
+                <div class="filter-section mb-4">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="gradeFilter">年级</label>
+                                <select class="form-control" id="gradeFilter">
+                                    <option value="">全部年级</option>
+                                    <option value="托班">托班</option>
+                                    <option value="小班">小班</option>
+                                    <option value="中班">中班</option>
+                                    <option value="大班">大班</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="classFilter">班级</label>
+                                <select class="form-control" id="classFilter">
+                                    <option value="">全部班级</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="weekFilter">周次</label>
+                                <input type="text" class="form-control" id="weekFilter" placeholder="输入周次">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>&nbsp;</label>
+                                <button class="btn btn-block btn-secondary" onclick="loadLessonPlans()">
+                                    <i class="fas fa-search me-1"></i>查询
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <table class="table table-bordered table-striped">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>标题</th>
+                            <th>班级</th>
+                            <th>周次</th>
+                            <th>发布时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lessonPlanList">
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer">
+                <div class="pagination" id="pagination">
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 创建教学计划模态框 -->
+<div class="modal fade" id="createLessonModal" tabindex="-1" aria-labelledby="createLessonModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createLessonModalLabel">发布教学计划</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createLessonForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="lessonTitle">计划标题</label>
+                                <input type="text" class="form-control" id="lessonTitle" name="title" placeholder="输入教学计划标题" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="lessonWeek">周次</label>
+                                <input type="text" class="form-control" id="lessonWeek" name="week" placeholder="如：第1周" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="lessonGrade">年级</label>
+                                <select class="form-control" id="lessonGrade" name="grade" required>
+                                    <option value="">选择年级</option>
+                                    <option value="托班">托班</option>
+                                    <option value="小班">小班</option>
+                                    <option value="中班">中班</option>
+                                    <option value="大班">大班</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="lessonClass">班级</label>
+                                <select class="form-control" id="lessonClass" name="class_id" required>
+                                    <option value="">选择班级</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="lessonContent">教学内容</label>
+                        <textarea class="form-control" id="lessonContent" name="content" rows="4" placeholder="输入教学计划内容"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="lessonImage">教学计划图片</label>
+                        <input type="file" class="form-control" id="lessonImage" name="image">
+                        <small class="form-text text-muted">支持JPG、PNG格式，建议尺寸：800×600</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitLessonPlan()">发布</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 修改教学计划模态框 -->
+<div class="modal fade" id="updateLessonModal" tabindex="-1" aria-labelledby="updateLessonModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="updateLessonModalLabel">修改教学计划</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="updateLessonForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" id="updateLessonId" name="lesson_id">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="updateLessonTitle">计划标题</label>
+                                <input type="text" class="form-control" id="updateLessonTitle" name="title" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="updateLessonWeek">周次</label>
+                                <input type="text" class="form-control" id="updateLessonWeek" name="week" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="updateLessonGrade">年级</label>
+                                <select class="form-control" id="updateLessonGrade" name="grade" required>
+                                    <option value="托班">托班</option>
+                                    <option value="小班">小班</option>
+                                    <option value="中班">中班</option>
+                                    <option value="大班">大班</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="updateLessonClass">班级</label>
+                                <select class="form-control" id="updateLessonClass" name="class_id" required>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="updateLessonContent">教学内容</label>
+                        <textarea class="form-control" id="updateLessonContent" name="content" rows="4"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="updateLessonImage">教学计划图片</label>
+                        <input type="file" class="form-control" id="updateLessonImage" name="image">
+                        <small class="form-text text-muted">支持JPG、PNG格式，建议尺寸：800×600</small>
+                        <div id="existingLessonImage" class="mt-2">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="updateLessonPlan()">保存修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const API_BASE_URL = '/api/lessons/';
+    let currentPage = 1;
+    const pageSize = 10;
+
+    // 页面加载完成后执行
+    document.addEventListener('DOMContentLoaded', function() {
+        loadLessonPlans();
+        loadClasses();
+    });
+
+    // 加载班级数据
+    function loadClasses(grade = '') {
+        fetch(`${API_BASE_URL}get_classes/?grade=${grade}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 200) {
+                    const classFilter = document.getElementById('classFilter');
+                    const lessonClass = document.getElementById('lessonClass');
+                    const updateLessonClass = document.getElementById('updateLessonClass');
+                    
+                    // 清空现有选项
+                    classFilter.innerHTML = '<option value="">全部班级</option>';
+                    lessonClass.innerHTML = '<option value="">选择班级</option>';
+                    updateLessonClass.innerHTML = '';
+                    
+                    // 添加新选项
+                    data.classes.forEach(cls => {
+                        classFilter.innerHTML += `<option value="${cls.id}">${cls.name}</option>`;
+                        lessonClass.innerHTML += `<option value="${cls.id}">${cls.name}</option>`;
+                        updateLessonClass.innerHTML += `<option value="${cls.id}">${cls.name}</option>`;
+                    });
+                } else {
+                    console.error('加载班级失败:', data.error_msg);
+                }
+            })
+            .catch(error => {
+                console.error('加载班级失败:', error);
+            });
+    }
+
+    // 年级选择变化时加载对应班级
+    document.getElementById('gradeFilter').addEventListener('change', function() {
+        loadClasses(this.value);
+        loadLessonPlans();
+    });
+
+    document.getElementById('lessonGrade').addEventListener('change', function() {
+        loadClasses(this.value);
+    });
+
+    // 加载教学计划列表
+    function loadLessonPlans() {
+        const grade = document.getElementById('gradeFilter').value;
+        const classId = document.getElementById('classFilter').value;
+        const week = document.getElementById('weekFilter').value;
+        
+        const url = `${API_BASE_URL}lesson_plans/?page=${currentPage}&page_size=${pageSize}&grade=${grade}&class_id=${classId}&week=${week}`;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 200) {
+                    renderLessonPlans(data.lesson_plans.results);
+                    renderPagination(data.lesson_plans);
+                } else {
+                    alert(data.error_msg || '加载教学计划失败');
+                }
+            })
+            .catch(error => {
+                console.error('加载教学计划失败:', error);
+                alert('加载教学计划失败');
+            });
+    }
+
+    // 渲染教学计划列表
+    function renderLessonPlans(lessonPlans) {
+        const lessonPlanList = document.getElementById('lessonPlanList');
+        lessonPlanList.innerHTML = '';
+        
+        if (lessonPlans.length === 0) {
+            lessonPlanList.innerHTML = '<tr><td colspan="6" class="text-center">暂无教学计划</td></tr>';
+            return;
+        }
+        
+        lessonPlans.forEach(plan => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${plan.id}</td>
+                <td>${plan.title}</td>
+                <td>${plan.class_name}</td>
+                <td>${plan.week}</td>
+                <td>${plan.created_at}</td>
+                <td>
+                    <button class="btn btn-sm btn-info mr-1" onclick="viewLessonPlan(${plan.id})" title="查看">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button class="btn btn-sm btn-warning mr-1" onclick="editLessonPlan(${plan.id})" title="编辑">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteLessonPlan(${plan.id})" title="删除">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            lessonPlanList.appendChild(row);
+        });
+    }
+
+    // 渲染分页
+    function renderPagination(pagination) {
+        const paginationContainer = document.getElementById('pagination');
+        paginationContainer.innerHTML = '';
+        
+        if (pagination.has_previous) {
+            const prevButton = document.createElement('button');
+            prevButton.className = 'btn btn-outline-secondary mr-1';
+            prevButton.textContent = '上一页';
+            prevButton.onclick = () => { currentPage--; loadLessonPlans(); };
+            paginationContainer.appendChild(prevButton);
+        }
+        
+        for (let i = 1; i <= pagination.total_pages; i++) {
+            const pageButton = document.createElement('button');
+            pageButton.className = `btn ${i === currentPage ? 'btn-primary' : 'btn-outline-secondary'} mr-1`;
+            pageButton.textContent = i;
+            pageButton.onclick = () => { currentPage = i; loadLessonPlans(); };
+            paginationContainer.appendChild(pageButton);
+        }
+        
+        if (pagination.has_next) {
+            const nextButton = document.createElement('button');
+            nextButton.className = 'btn btn-outline-secondary';
+            nextButton.textContent = '下一页';
+            nextButton.onclick = () => { currentPage++; loadLessonPlans(); };
+            paginationContainer.appendChild(nextButton);
+        }
+    }
+
+    // 提交教学计划
+    function submitLessonPlan() {
+        const form = document.getElementById('createLessonForm');
+        const formData = new FormData(form);
+        
+        fetch(`${API_BASE_URL}lesson_plan/publish/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.code === 200) {
+                alert('发布教学计划成功');
+                form.reset();
+                $('#createLessonModal').modal('hide');
+                loadLessonPlans();
+            } else {
+                alert(data.error_msg || '发布教学计划失败');
+            }
+        })
+        .catch(error => {
+            console.error('发布教学计划失败:', error);
+            alert('发布教学计划失败');
+        });
+    }
+
+    // 编辑教学计划
+    function editLessonPlan(lessonPlanId) {
+        fetch(`${API_BASE_URL}lesson_plan/detail/?lesson_plan_id=${lessonPlanId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 200) {
+                    const plan = data.lesson_plan;
+                    document.getElementById('updateLessonId').value = plan.id;
+                    document.getElementById('updateLessonTitle').value = plan.title;
+                    document.getElementById('updateLessonWeek').value = plan.week;
+                    document.getElementById('updateLessonGrade').value = plan.grade;
+                    document.getElementById('updateLessonClass').value = plan.class_id;
+                    document.getElementById('updateLessonContent').value = plan.content;
+                    
+                    // 显示现有图片
+                    const existingImage = document.getElementById('existingLessonImage');
+                    existingImage.innerHTML = '';
+                    if (plan.image_url) {
+                        existingImage.innerHTML = `<img src="${plan.image_url}" width="200" style="border: 1px solid #ddd; padding: 2px;" alt="教学计划图片"><br>
+                        <small>现有图片</small>`;
+                    }
+                    
+                    $('#updateLessonModal').modal('show');
+                } else {
+                    alert(data.error_msg || '获取教学计划详情失败');
+                }
+            })
+            .catch(error => {
+                console.error('获取教学计划详情失败:', error);
+                alert('获取教学计划详情失败');
+            });
+    }
+
+    // 更新教学计划
+    function updateLessonPlan() {
+        const form = document.getElementById('updateLessonForm');
+        const formData = new FormData(form);
+        
+        fetch(`${API_BASE_URL}lesson_plan/update/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.code === 200) {
+                alert('修改教学计划成功');
+                form.reset();
+                $('#updateLessonModal').modal('hide');
+                loadLessonPlans();
+            } else {
+                alert(data.error_msg || '修改教学计划失败');
+            }
+        })
+        .catch(error => {
+            console.error('修改教学计划失败:', error);
+            alert('修改教学计划失败');
+        });
+    }
+
+    // 查看教学计划详情
+    function viewLessonPlan(lessonPlanId) {
+        fetch(`${API_BASE_URL}lesson_plan/detail/?lesson_plan_id=${lessonPlanId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 200) {
+                    const plan = data.lesson_plan;
+                    let html = `<h4>${plan.title}</h4>`;
+                    html += `<p><strong>班级:</strong> ${plan.class_name}</p>`;
+                    html += `<p><strong>周次:</strong> ${plan.week}</p>`;
+                    html += `<p><strong>发布时间:</strong> ${plan.created_at}</p>`;
+                    if (plan.content) {
+                        html += `<p><strong>内容:</strong> ${plan.content}</p>`;
+                    }
+                    if (plan.image_url) {
+                        html += `<p><strong>图片:</strong></p>`;
+                        html += `<img src="${plan.image_url}" style="max-width: 100%; max-height: 400px;" alt="教学计划图片">`;
+                    }
+                    
+                    // 可以使用模态框显示详情
+                    alert(html);
+                } else {
+                    alert(data.error_msg || '获取教学计划详情失败');
+                }
+            })
+            .catch(error => {
+                console.error('获取教学计划详情失败:', error);
+                alert('获取教学计划详情失败');
+            });
+    }
+
+    // 删除教学计划
+    function deleteLessonPlan(lessonPlanId) {
+        if (confirm('确定要删除这条教学计划吗？')) {
+            fetch(`${API_BASE_URL}lesson_plan/delete/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCSRFToken()
+                },
+                body: JSON.stringify({ lesson_plan_id: lessonPlanId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 200) {
+                    alert('删除教学计划成功');
+                    loadLessonPlans();
+                } else {
+                    alert(data.error_msg || '删除教学计划失败');
+                }
+            })
+            .catch(error => {
+                console.error('删除教学计划失败:', error);
+                alert('删除教学计划失败');
+            });
+        }
+    }
+
+    // 获取CSRF Token
+    function getCSRFToken() {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, 10) === 'csrftoken=') {
+                    cookieValue = decodeURIComponent(cookie.substring(10));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}注册 - 智慧幼儿园管理系统{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="text-center">幼儿园注册</h3>
+                </div>
+                <div class="card-body">
+                    <form id="registerForm">
+                        <div id="message"></div>
+                        
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">手机号</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" 
+                                   placeholder="请输入手机号" required
+                                   pattern="^1[3-9]\d{9}$">
+                            <div class="invalid-feedback">请输入有效的手机号</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="password" class="form-label">密码</label>
+                            <input type="password" class="form-control" id="password" name="password" 
+                                   placeholder="请输入密码（至少6位）" required
+                                   minlength="6">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="confirmPassword" class="form-label">确认密码</label>
+                            <input type="password" class="form-control" id="confirmPassword" 
+                                   placeholder="请再次输入密码" required>
+                            <div class="invalid-feedback">两次输入的密码不一致</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="schoolName" class="form-label">幼儿园名称</label>
+                            <input type="text" class="form-control" id="schoolName" name="school_name" 
+                                   placeholder="请输入幼儿园名称" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="schoolAddress" class="form-label">幼儿园地址</label>
+                            <textarea class="form-control" id="schoolAddress" name="school_address" 
+                                      placeholder="请输入幼儿园地址" required></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="teacherName" class="form-label">联系人姓名</label>
+                            <input type="text" class="form-control" id="teacherName" name="teacher_name" 
+                                   placeholder="请输入联系人姓名" required>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">注册</button>
+                    </form>
+                </div>
+                <div class="card-footer text-center">
+                    已有账号？<a href="{% url 'login' %}">立即登录</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    const form = $('#registerForm');
+    
+    form.submit(function(e) {
+        e.preventDefault();
+        
+        // 密码验证
+        const password = $('#password').val();
+        const confirmPassword = $('#confirmPassword').val();
+        
+        if (password !== confirmPassword) {
+            $('#confirmPassword').addClass('is-invalid');
+            return;
+        } else {
+            $('#confirmPassword').removeClass('is-invalid');
+        }
+        
+        // 收集表单数据
+        const formData = new FormData();
+        formData.append('phone', $('#phone').val());
+        formData.append('password', password);
+        formData.append('school_name', $('#schoolName').val());
+        formData.append('school_address', $('#schoolAddress').val());
+        formData.append('teacher_name', $('#teacherName').val());
+        
+        const button = $(this).find('button[type="submit"]');
+        const originalText = button.html();
+        button.prop('disabled', true).html('<div class="loading me-2"></div>注册中...');
+
+        $.ajax({
+            url: '/api/web/user/register/',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            success: function(response) {
+                if (response.code === 200) {
+                    showMessage('注册成功，正在跳转到登录页面...', 'success');
+                    setTimeout(() => {
+                        window.location.href = "{% url 'login' %}";
+                    }, 2000);
+                } else {
+                    showMessage(response.error_msg || '注册失败', 'danger');
+                }
+            },
+            error: function(xhr) {
+                let errorMsg = '网络错误，请重试';
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    errorMsg = response.error_msg || errorMsg;
+                } catch (e) {
+                    // 解析错误保持默认消息
+                }
+                showMessage(errorMsg, 'danger');
+            },
+            complete: function() {
+                button.prop('disabled', false).html(originalText);
+            }
+        });
+    });
+
+    function showMessage(message, type) {
+        const messageDiv = $('#message');
+        messageDiv.html(`<div class="alert alert-${type} alert-dismissible fade show">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>`);
+    }
+    
+    // 获取CSRF Token的辅助函数
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+});
+</script>
+{% endblock %}

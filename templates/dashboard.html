@@ -1,0 +1,297 @@
+{% extends 'base.html' %}
+
+{% block title %}仪表盘 - 智慧幼儿园管理系统{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-sm-6">
+                <h1 class="m-0">仪表盘</h1>
+            </div>
+            <div class="col-sm-6 text-end">
+                <small class="text-muted">欢迎回来，{{ user.name }}（{{ user.role }}）</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid">
+    <!-- 统计卡片 -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-primary text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="fs-4 fw-semibold" id="totalUsers">0</div>
+                            <div>总用户数</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-users fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-success text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="fs-4 fw-semibold" id="totalClasses">0</div>
+                            <div>班级数量</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-chalkboard fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-info text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="fs-4 fw-semibold" id="todayPosts">0</div>
+                            <div>今日动态</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-newspaper fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-warning text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="fs-4 fw-semibold" id="activeLessons">0</div>
+                            <div>本周课程</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-book fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 快速操作 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">快速操作</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        {% if user.role in '园长,主教师,副教师' %}
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'user_management' %}" class="btn btn-outline-primary btn-lg w-100">
+                                <i class="fas fa-users fa-2x mb-2"></i><br>
+                                用户管理
+                            </a>
+                        </div>
+                        {% endif %}
+                        
+                        {% if user.role == '园长' %}
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'class_management' %}" class="btn btn-outline-success btn-lg w-100">
+                                <i class="fas fa-chalkboard fa-2x mb-2"></i><br>
+                                班级管理
+                            </a>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'post_management' %}" class="btn btn-outline-info btn-lg w-100">
+                                <i class="fas fa-newspaper fa-2x mb-2"></i><br>
+                                发布动态
+                            </a>
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'food_management' %}" class="btn btn-outline-warning btn-lg w-100">
+                                <i class="fas fa-utensils fa-2x mb-2"></i><br>
+                                今日食谱
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最新动态 -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">最新动态</h5>
+                    <a href="{% url 'post_management' %}" class="btn btn-sm btn-primary">查看全部</a>
+                </div>
+                <div class="card-body">
+                    <div id="recentPosts">
+                        <div class="text-center py-4">
+                            <div class="loading"></div>
+                            <p class="mt-2">加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统信息 -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">系统信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>幼儿园名称</span>
+                            <strong id="schoolName">加载中...</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>当前用户</span>
+                            <strong>{{ user.name }}（{{ user.role }}）</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>登录时间</span>
+                            <strong id="loginTime">加载中...</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>系统版本</span>
+                            <strong>v1.0.0</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 今日课程 -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">今日课程</h5>
+                </div>
+                <div class="card-body">
+                    <div id="todayLessons">
+                        <div class="text-center py-3">
+                            <div class="loading"></div>
+                            <p class="mt-2">加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // 加载统计数据
+    loadDashboardData();
+    
+    // 设置登录时间
+    $('#loginTime').text(new Date().toLocaleString('zh-CN'));
+
+    function loadDashboardData() {
+        // 模拟API调用加载数据
+        setTimeout(() => {
+            // 模拟统计数据
+            $('#totalUsers').text('156');
+            $('#totalClasses').text('12');
+            $('#todayPosts').text('8');
+            $('#activeLessons').text('24');
+            $('#schoolName').text('智慧幼儿园示范园');
+
+            // 模拟最新动态
+            const recentPosts = `
+                <div class="post-item mb-3 p-3 border rounded">
+                    <div class="d-flex align-items-center mb-2">
+                        <img src="/static/images/default-avatar.jpg" class="rounded-circle me-2" width="32" height="32">
+                        <div>
+                            <strong>李老师</strong>
+                            <small class="text-muted ms-2">10分钟前</small>
+                        </div>
+                    </div>
+                    <p class="mb-2">今天小朋友们参加了有趣的户外活动 #户外活动 #游戏时光</p>
+                    <div class="d-flex">
+                        <span class="badge bg-light text-dark me-1">#户外活动</span>
+                        <span class="badge bg-light text-dark">#游戏时光</span>
+                    </div>
+                </div>
+                <div class="post-item mb-3 p-3 border rounded">
+                    <div class="d-flex align-items-center mb-2">
+                        <img src="/static/images/default-avatar.jpg" class="rounded-circle me-2" width="32" height="32">
+
+                        <div>
+                            <strong>张园长</strong>
+                            <small class="text-muted ms-2">1小时前</small>
+                        </div>
+                    </div>
+                    <p class="mb-2">本周教学计划已发布，请各位老师查看 #教学计划 #本周安排</p>
+                    <div class="d-flex">
+                        <span class="badge bg-light text-dark me-1">#教学计划</span>
+                        <span class="badge bg-light text-dark">#本周安排</span>
+                    </div>
+                </div>
+            `;
+            $('#recentPosts').html(recentPosts);
+
+            // 模拟今日课程
+            const todayLessons = `
+                <div class="lesson-item mb-2 p-2 bg-light rounded">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong>09:00</strong>
+                        <span class="badge bg-success">数学</span>
+                    </div>
+                    <small>数数游戏 - 小一班</small>
+                </div>
+                <div class="lesson-item mb-2 p-2 bg-light rounded">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong>10:30</strong>
+                        <span class="badge bg-info">艺术</span>
+                    </div>
+                    <small>绘画创作 - 中二班</small>
+                </div>
+                <div class="lesson-item mb-2 p-2 bg-light rounded">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong>14:00</strong>
+                        <span class="badge bg-warning">体育</span>
+                    </div>
+                    <small>户外活动 - 全体班级</small>
+                </div>
+            `;
+            $('#todayLessons').html(todayLessons);
+        }, 1000);
+    }
+
+    // 实际项目中应该使用真实的API调用
+    /*
+    $.ajax({
+        url: '/api/web/dashboard/stats/',
+        type: 'GET',
+        success: function(response) {
+            if (response.code === 200) {
+                const data = response.data;
+                $('#totalUsers').text(data.total_users);
+                $('#totalClasses').text(data.total_classes);
+                $('#todayPosts').text(data.today_posts);
+                $('#activeLessons').text(data.active_lessons);
+                $('#schoolName').text(data.school_name);
+            }
+        }
+    });
+    */
+});
+</script>
+{% endblock %}

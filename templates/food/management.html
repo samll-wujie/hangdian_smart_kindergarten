@@ -1,0 +1,510 @@
+{% extends 'base.html' %}
+
+{% block title %}食谱管理 - 智慧幼儿园管理系统{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-sm-6">
+                <h1 class="m-0">食谱管理</h1>
+            </div>
+            <div class="col-sm-6 text-end">
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createFoodModal">
+                    <i class="fas fa-plus me-1"></i>发布食谱
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">食谱列表</h3>
+            </div>
+            <div class="card-body">
+                <div class="filter-section mb-4">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="foodGradeFilter">年级</label>
+                                <select class="form-control" id="foodGradeFilter">
+                                    <option value="">全部年级</option>
+                                    <option value="托班">托班</option>
+                                    <option value="小班">小班</option>
+                                    <option value="中班">中班</option>
+                                    <option value="大班">大班</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="foodClassFilter">班级</label>
+                                <select class="form-control" id="foodClassFilter">
+                                    <option value="">全部班级</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="foodDateFilter">日期</label>
+                                <input type="date" class="form-control" id="foodDateFilter">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>&nbsp;</label>
+                                <button class="btn btn-block btn-secondary" onclick="loadFoodMenus()">
+                                    <i class="fas fa-search me-1"></i>查询
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <table class="table table-bordered table-striped">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>日期</th>
+                            <th>班级</th>
+                            <th>发布时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="foodMenuList">
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer">
+                <div class="pagination" id="foodPagination">
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 创建食谱模态框 -->
+<div class="modal fade" id="createFoodModal" tabindex="-1" aria-labelledby="createFoodModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createFoodModalLabel">发布食谱</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createFoodForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="foodDate">日期</label>
+                                <input type="date" class="form-control" id="foodDate" name="date" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="foodGrade">年级</label>
+                                <select class="form-control" id="foodGrade" name="grade" required>
+                                    <option value="">选择年级</option>
+                                    <option value="托班">托班</option>
+                                    <option value="小班">小班</option>
+                                    <option value="中班">中班</option>
+                                    <option value="大班">大班</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="foodClass">班级</label>
+                        <select class="form-control" id="foodClass" name="class_id" required>
+                            <option value="">选择班级</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="foodImage">食谱图片</label>
+                        <input type="file" class="form-control" id="foodImage" name="image" required>
+                        <small class="form-text text-muted">支持JPG、PNG格式，建议尺寸：800×600</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="foodNotes">备注</label>
+                        <textarea class="form-control" id="foodNotes" name="notes" rows="3" placeholder="输入备注信息（可选）"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitFoodMenu()">发布</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 修改食谱模态框 -->
+<div class="modal fade" id="updateFoodModal" tabindex="-1" aria-labelledby="updateFoodModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="updateFoodModalLabel">修改食谱</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="updateFoodForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" id="updateFoodId" name="food_menu_id">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="updateFoodDate">日期</label>
+                                <input type="date" class="form-control" id="updateFoodDate" name="date" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="updateFoodGrade">年级</label>
+                                <select class="form-control" id="updateFoodGrade" name="grade" required>
+                                    <option value="托班">托班</option>
+                                    <option value="小班">小班</option>
+                                    <option value="中班">中班</option>
+                                    <option value="大班">大班</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="updateFoodClass">班级</label>
+                        <select class="form-control" id="updateFoodClass" name="class_id" required>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="updateFoodImage">食谱图片</label>
+                        <input type="file" class="form-control" id="updateFoodImage" name="image">
+                        <small class="form-text text-muted">支持JPG、PNG格式，建议尺寸：800×600</small>
+                        <div id="existingFoodImage" class="mt-2">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="updateFoodNotes">备注</label>
+                        <textarea class="form-control" id="updateFoodNotes" name="notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="updateFoodMenu()">保存修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const API_BASE_URL = '/api/food/';
+    let currentPage = 1;
+    const pageSize = 10;
+
+    // 页面加载完成后执行
+    document.addEventListener('DOMContentLoaded', function() {
+        loadFoodMenus();
+        loadClasses();
+        
+        // 设置默认日期为今天
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('foodDate').value = today;
+        document.getElementById('foodDateFilter').value = today;
+    });
+
+    // 加载班级数据
+    function loadClasses(grade = '') {
+        fetch(`${API_BASE_URL}get_classes/?grade=${grade}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 200) {
+                    const foodClassFilter = document.getElementById('foodClassFilter');
+                    const foodClass = document.getElementById('foodClass');
+                    const updateFoodClass = document.getElementById('updateFoodClass');
+                    
+                    // 清空现有选项
+                    foodClassFilter.innerHTML = '<option value="">全部班级</option>';
+                    foodClass.innerHTML = '<option value="">选择班级</option>';
+                    updateFoodClass.innerHTML = '';
+                    
+                    // 添加新选项
+                    data.classes.forEach(cls => {
+                        foodClassFilter.innerHTML += `<option value="${cls.id}">${cls.name}</option>`;
+                        foodClass.innerHTML += `<option value="${cls.id}">${cls.name}</option>`;
+                        updateFoodClass.innerHTML += `<option value="${cls.id}">${cls.name}</option>`;
+                    });
+                } else {
+                    console.error('加载班级失败:', data.error_msg);
+                }
+            })
+            .catch(error => {
+                console.error('加载班级失败:', error);
+            });
+    }
+
+    // 年级选择变化时加载对应班级
+    document.getElementById('foodGradeFilter').addEventListener('change', function() {
+        loadClasses(this.value);
+        loadFoodMenus();
+    });
+
+    document.getElementById('foodGrade').addEventListener('change', function() {
+        loadClasses(this.value);
+    });
+
+    // 加载食谱列表
+    function loadFoodMenus() {
+        const grade = document.getElementById('foodGradeFilter').value;
+        const classId = document.getElementById('foodClassFilter').value;
+        const date = document.getElementById('foodDateFilter').value;
+        
+        const url = `${API_BASE_URL}food_menus/?page=${currentPage}&page_size=${pageSize}&grade=${grade}&class_id=${classId}&date=${date}`;
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 200) {
+                    renderFoodMenus(data.food_menus.results);
+                    renderPagination(data.food_menus);
+                } else {
+                    alert(data.error_msg || '加载食谱失败');
+                }
+            })
+            .catch(error => {
+                console.error('加载食谱失败:', error);
+                alert('加载食谱失败');
+            });
+    }
+
+    // 渲染食谱列表
+    function renderFoodMenus(foodMenus) {
+        const foodMenuList = document.getElementById('foodMenuList');
+        foodMenuList.innerHTML = '';
+        
+        if (foodMenus.length === 0) {
+            foodMenuList.innerHTML = '<tr><td colspan="5" class="text-center">暂无食谱</td></tr>';
+            return;
+        }
+        
+        foodMenus.forEach(menu => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${menu.id}</td>
+                <td>${menu.date}</td>
+                <td>${menu.class_name}</td>
+                <td>${menu.created_at}</td>
+                <td>
+                    <button class="btn btn-sm btn-info mr-1" onclick="viewFoodMenu(${menu.id})" title="查看">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button class="btn btn-sm btn-warning mr-1" onclick="editFoodMenu(${menu.id})" title="编辑">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteFoodMenu(${menu.id})" title="删除">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            foodMenuList.appendChild(row);
+        });
+    }
+
+    // 渲染分页
+    function renderPagination(pagination) {
+        const paginationContainer = document.getElementById('foodPagination');
+        paginationContainer.innerHTML = '';
+        
+        if (pagination.has_previous) {
+            const prevButton = document.createElement('button');
+            prevButton.className = 'btn btn-outline-secondary mr-1';
+            prevButton.textContent = '上一页';
+            prevButton.onclick = () => { currentPage--; loadFoodMenus(); };
+            paginationContainer.appendChild(prevButton);
+        }
+        
+        for (let i = 1; i <= pagination.total_pages; i++) {
+            const pageButton = document.createElement('button');
+            pageButton.className = `btn ${i === currentPage ? 'btn-primary' : 'btn-outline-secondary'} mr-1`;
+            pageButton.textContent = i;
+            pageButton.onclick = () => { currentPage = i; loadFoodMenus(); };
+            paginationContainer.appendChild(pageButton);
+        }
+        
+        if (pagination.has_next) {
+            const nextButton = document.createElement('button');
+            nextButton.className = 'btn btn-outline-secondary';
+            nextButton.textContent = '下一页';
+            nextButton.onclick = () => { currentPage++; loadFoodMenus(); };
+            paginationContainer.appendChild(nextButton);
+        }
+    }
+
+    // 提交食谱
+    function submitFoodMenu() {
+        const form = document.getElementById('createFoodForm');
+        const formData = new FormData(form);
+        
+        fetch(`${API_BASE_URL}food_menu/publish/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.code === 200) {
+                alert('发布食谱成功');
+                form.reset();
+                $('#createFoodModal').modal('hide');
+                loadFoodMenus();
+            } else {
+                alert(data.error_msg || '发布食谱失败');
+            }
+        })
+        .catch(error => {
+            console.error('发布食谱失败:', error);
+            alert('发布食谱失败');
+        });
+    }
+
+    // 编辑食谱
+    function editFoodMenu(foodMenuId) {
+        fetch(`${API_BASE_URL}food_menu/detail/?food_menu_id=${foodMenuId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 200) {
+                    const menu = data.food_menu;
+                    document.getElementById('updateFoodId').value = menu.id;
+                    document.getElementById('updateFoodDate').value = menu.date;
+                    document.getElementById('updateFoodGrade').value = menu.grade;
+                    document.getElementById('updateFoodClass').value = menu.class_id;
+                    document.getElementById('updateFoodNotes').value = menu.notes;
+                    
+                    // 显示现有图片
+                    const existingImage = document.getElementById('existingFoodImage');
+                    existingImage.innerHTML = '';
+                    if (menu.image_url) {
+                        existingImage.innerHTML = `<img src="${menu.image_url}" width="200" style="border: 1px solid #ddd; padding: 2px;" alt="食谱图片"><br>
+                        <small>现有图片</small>`;
+                    }
+                    
+                    $('#updateFoodModal').modal('show');
+                } else {
+                    alert(data.error_msg || '获取食谱详情失败');
+                }
+            })
+            .catch(error => {
+                console.error('获取食谱详情失败:', error);
+                alert('获取食谱详情失败');
+            });
+    }
+
+    // 更新食谱
+    function updateFoodMenu() {
+        const form = document.getElementById('updateFoodForm');
+        const formData = new FormData(form);
+        
+        fetch(`${API_BASE_URL}food_menu/update/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.code === 200) {
+                alert('修改食谱成功');
+                form.reset();
+                $('#updateFoodModal').modal('hide');
+                loadFoodMenus();
+            } else {
+                alert(data.error_msg || '修改食谱失败');
+            }
+        })
+        .catch(error => {
+            console.error('修改食谱失败:', error);
+            alert('修改食谱失败');
+        });
+    }
+
+    // 查看食谱详情
+    function viewFoodMenu(foodMenuId) {
+        fetch(`${API_BASE_URL}food_menu/detail/?food_menu_id=${foodMenuId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 200) {
+                    const menu = data.food_menu;
+                    let html = `<h4>${menu.date} 食谱</h4>`;
+                    html += `<p><strong>班级:</strong> ${menu.class_name}</p>`;
+                    html += `<p><strong>发布时间:</strong> ${menu.created_at}</p>`;
+                    if (menu.notes) {
+                        html += `<p><strong>备注:</strong> ${menu.notes}</p>`;
+                    }
+                    if (menu.image_url) {
+                        html += `<p><strong>图片:</strong></p>`;
+                        html += `<img src="${menu.image_url}" style="max-width: 100%; max-height: 400px;" alt="食谱图片">`;
+                    }
+                    
+                    // 可以使用模态框显示详情
+                    alert(html);
+                } else {
+                    alert(data.error_msg || '获取食谱详情失败');
+                }
+            })
+            .catch(error => {
+                console.error('获取食谱详情失败:', error);
+                alert('获取食谱详情失败');
+            });
+    }
+
+    // 删除食谱
+    function deleteFoodMenu(foodMenuId) {
+        if (confirm('确定要删除这条食谱吗？')) {
+            fetch(`${API_BASE_URL}food_menu/delete/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCSRFToken()
+                },
+                body: JSON.stringify({ food_menu_id: foodMenuId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 200) {
+                    alert('删除食谱成功');
+                    loadFoodMenus();
+                } else {
+                    alert(data.error_msg || '删除食谱失败');
+                }
+            })
+            .catch(error => {
+                console.error('删除食谱失败:', error);
+                alert('删除食谱失败');
+            });
+        }
+    }
+
+    // 获取CSRF Token
+    function getCSRFToken() {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, 10) === 'csrftoken=') {
+                    cookieValue = decodeURIComponent(cookie.substring(10));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}
